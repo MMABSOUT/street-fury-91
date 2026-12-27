@@ -1,0 +1,10 @@
+{
+  "name": "street-fury-91",
+  "version": "1.0.0",
+  "description": "Jeu de combat d'arcade rétro 1v1 inspiré des bornes CPS-1 / Neo Geo de 1991 (HTML5 Canvas + Web Audio).",
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes serve -l 3000 .",
+    "check": "node --check src/constants.js src/fighters.js src/game.js src/audio.js src/storage.js"
+  }
+}

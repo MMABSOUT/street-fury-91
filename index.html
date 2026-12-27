@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101319" />
+    <title>STREET FURY '91 — Jeu de Combat d'Arcade Rétro</title>
+    <meta
+      name="description"
+      content="Affrontez le CPU ou un ami en local dans STREET FURY '91, un jeu de combat 1v1 style 1991 CPS-1 / Neo Geo avec 4 combattants, 3 arènes, coups spéciaux et synthèse Web Audio."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-state="TITLE">
+    <main class="cabinet" id="cabinet" data-state="TITLE">
+      <div class="cabinet-stage">
+        <section class="crt-bezel" aria-label="Écran arcade Street Fury 91">
+          <div class="crt-screen">
+            <canvas
+              id="game-canvas"
+              width="640"
+              height="360"
+              aria-label="Arène de combat Street Fury 91"
+            >
+              Votre navigateur ne prend pas en charge HTML5 Canvas.
+            </canvas>
+
+            <!-- Top Arcade HUD -->
+            <div id="battle-hud" class="battle-hud" hidden>
+              <div class="hud-top-row">
+                <!-- P1 side -->
+                <div class="fighter-hud fighter-hud-p1">
+                  <div class="portrait-frame portrait-p1">
+                    <canvas
+                      id="hud-p1-portrait"
+                      class="portrait-canvas"
+                      width="48"
+                      height="48"
+                      aria-hidden="true"
+                    ></canvas>
+                  </div>
+                  <div class="bar-column">
+                    <div class="fighter-meta">
+                      <span id="hud-p1-name" class="fighter-name">RYUJI</span>
+                      <div
+                        id="hud-p1-wins"
+                        class="win-pips"
+                        aria-label="Manches gagnées J1"
+                      >
+                        <span class="win-pip" data-pip="1"></span>
+                        <span class="win-pip" data-pip="2"></span>
+                      </div>
+                    </div>
+                    <div class="hp-track hp-track-p1">
+                      <div id="hud-p1-ghost" class="hp-ghost hp-ghost-p1"></div>
+                      <div id="hud-p1-hp" class="hp-fill hp-fill-p1"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Center timer -->
+                <div class="hud-center">
+                  <div id="hud-timer" class="hud-timer" aria-label="Temps restant">
+                    99
+                  </div>
+                  <div id="hud-round-label" class="hud-round-label">
+                    ROUND 1
+                  </div>
+                </div>
+
+                <!-- P2 side -->
+                <div class="fighter-hud fighter-hud-p2">
+                  <div class="bar-column">
+                    <div class="fighter-meta fighter-meta-p2">
+                      <div
+                        id="hud-p2-wins"
+                        class="win-pips"
+                        aria-label="Manches gagnées J2"
+                      >
+                        <span class="win-pip" data-pip="1"></span>
+                        <span class="win-pip" data-pip="2"></span>
+                      </div>
+                      <span id="hud-p2-name" class="fighter-name">VOLT</span>
+                    </div>
+                    <div class="hp-track hp-track-p2">
+                      <div id="hud-p2-ghost" class="hp-ghost hp-ghost-p2"></div>
+                      <div id="hud-p2-hp" class="hp-fill hp-fill-p2"></div>
+                    </div>
+                  </div>
+                  <div class="portrait-frame portrait-p2">
+                    <canvas
+                      id="hud-p2-portrait"
+                      class="portrait-canvas"
+                      width="48"
+                      height="48"
+                      aria-hidden="true"
+                    ></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div id="hud-stage-name" class="hud-stage-name">PORT DE NUIT</div>
+
+              <!-- Live combo popups -->
+              <div
+                id="hud-p1-combo"
+                class="combo-pop combo-p1"
+                aria-live="polite"
+                hidden
+              ></div>
+              <div
+                id="hud-p2-combo"
+                class="combo-pop combo-p2"
+                aria-live="polite"
+                hidden
+              ></div>
+
+              <!-- Bottom special meters -->
+              <div class="hud-bottom-meters">
+                <div class="meter-group meter-group-p1">
+                  <div class="meter-track">
+                    <div id="hud-p1-meter" class="meter-fill meter-fill-p1"></div>
+                  </div>
+                  <span id="hud-p1-ready" class="meter-label">SP</span>
+                </div>
+                <div class="meter-group meter-group-p2">
+                  <span id="hud-p2-ready" class="meter-label">SP</span>
+                  <div class="meter-track">
+                    <div id="hud-p2-meter" class="meter-fill meter-fill-p2"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Centered Callout Banner -->
+            <div
+              id="battle-banner"
+              class="battle-banner"
+              aria-live="assertive"
+              hidden
+            >
+              <span id="battle-banner-text" class="battle-banner-text">FIGHT!</span>
+            </div>
+
+            <!-- TITLE Overlay (semi-transparent to reveal AI-vs-AI attract fight) -->
+            <div
+              id="overlay-title"
+              class="crt-overlay overlay-title"
+              role="region"
+              aria-label="Écran titre"
+            >
+              <div class="title-block">
+                <p class="title-kicker">DUEL D'ARCADE · 1991</p>
+                <h1 class="main-title">STREET FURY '91</h1>
+              </div>
+
+              <button
+                id="btn-play"
+                class="arcade-btn arcade-btn-primary btn-title-cta"
+                type="button"
+              >
+                JOUER
+              </button>
+
+              <div class="stats-strip" aria-label="Statistiques locales">
+                <div class="stat-item">
+                  <span class="stat-label">VICTOIRES</span>
+                  <span id="stat-wins" class="stat-value">0</span>
+                </div>
+                <div class="stat-sep" aria-hidden="true"></div>
+                <div class="stat-item">
+                  <span class="stat-label">MEILLEUR COMBO</span>
+                  <span id="stat-combo" class="stat-value is-amber">0</span>
+                </div>
+                <div class="stat-sep" aria-hidden="true"></div>
+                <div class="stat-item">
+                  <span class="stat-label">TITRES</span>
+                  <span id="stat-clears" class="stat-value is-mint">0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- SELECT Overlay -->
+            <div
+              id="overlay-select"
+              class="crt-overlay overlay-select"
+              role="region"
+              aria-label="Sélection des combattants"
+              hidden
+            >
+              <div class="select-topbar">
+                <h2 class="select-heading">SÉLECTION</h2>
+                <div class="select-options">
+                  <div class="seg-group" role="group" aria-label="Mode de jeu">
+                    <button
+                      id="mode-cpu"
+                      class="seg-btn is-active"
+                      type="button"
+                      aria-pressed="true"
+                    >
+                      1J vs CPU
+                    </button>
+                    <button
+                      id="mode-versus"
+                      class="seg-btn"
+                      type="button"
+                      aria-pressed="false"
+                    >
+                      2J LOCAL
+                    </button>
+                  </div>
+
+                  <div
+                    id="difficulty-group"
+                    class="seg-group"
+                    role="group"
+                    aria-label="Difficulté CPU"
+                  >
+                    <button
+                      id="diff-easy"
+                      class="seg-btn"
+                      type="button"
+                      aria-pressed="false"
+                    >
+                      FACILE
+                    </button>
+                    <button
+                      id="diff-normal"
+                      class="seg-btn is-active"
+                      type="button"
+                      aria-pressed="true"
+                    >
+                      NORMAL
+                    </button>
+                    <button
+                      id="diff-hard"
+                      class="seg-btn"
+                      type="button"
+                      aria-pressed="false"
+                    >
+                      DIF.
+                    </button>
+                  </div>
+
+                  <div
+                    id="slot-picker"
+                    class="seg-group"
+                    role="group"
+                    aria-label="Emplacement actif"
+                    hidden
+                  >
+                    <button
+                      id="slot-p1"
+                      class="seg-btn seg-p1 is-active"
+                      type="button"
+                      aria-pressed="true"
+                    >
+                      CHOIX J1
+                    </button>
+                    <button
+                      id="slot-p2"
+                      class="seg-btn seg-p2"
+                      type="button"
+                      aria-pressed="false"
+                    >
+                      CHOIX J2
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                id="fighter-grid"
+                class="fighter-grid"
+                role="group"
+                aria-label="Combattants disponibles"
+              ></div>
+
+              <div class="select-footer">
+                <button
+                  id="btn-select-back"
+                  class="arcade-btn arcade-btn-secondary"
+                  type="button"
+                >
+                  RETOUR
+                </button>
+                <div class="matchup-summary" id="matchup-summary">
+                  <span id="summary-p1" class="sum-p1">RYUJI</span>
+                  <span class="sum-vs">VS</span>
+                  <span id="summary-p2" class="sum-p2">VOLT</span>
+                </div>
+                <button
+                  id="btn-fight"
+                  class="arcade-btn arcade-btn-primary"
+                  type="button"
+                >
+                  COMBATTRE !
+                </button>
+              </div>
+            </div>
+
+            <!-- PAUSE Overlay -->
+            <div
+              id="overlay-pause"
+              class="crt-overlay overlay-pause"
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="pause-title"
+              hidden
+            >
+              <h2 id="pause-title" class="overlay-big-heading is-amber">PAUSE</h2>
+              <div class="overlay-btn-stack">
+                <button
+                  id="btn-resume"
+                  class="arcade-btn arcade-btn-primary"
+                  type="button"
+                >
+                  REPRENDRE
+                </button>
+                <button
+                  id="btn-pause-select"
+                  class="arcade-btn arcade-btn-secondary"
+                  type="button"
+                >
+                  SÉLECTION
+                </button>
+                <button
+                  id="btn-pause-title"
+                  class="arcade-btn arcade-btn-secondary"
+                  type="button"
+                >
+                  ÉCRAN TITRE
+                </button>
+              </div>
+            </div>
+
+            <!-- MATCH_OVER Overlay -->
+            <div
+              id="overlay-match-over"
+              class="crt-overlay overlay-match-over"
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="match-over-heading"
+              hidden
+            >
+              <div class="match-over-body">
+                <div class="winner-showcase">
+                  <div class="winner-portrait-wrap" id="winner-portrait-wrap">
+                    <canvas
+                      id="winner-portrait"
+                      class="portrait-canvas"
+                      width="72"
+                      height="72"
+                      aria-hidden="true"
+                    ></canvas>
+                  </div>
+                  <span id="winner-name" class="winner-name">RYUJI</span>
+                </div>
+
+                <div class="match-over-details">
+                  <h2 id="match-over-heading" class="overlay-big-heading">
+                    VICTOIRE
+                  </h2>
+                  <p id="match-over-sub" class="match-over-sub">
+                    MANCHES 2 - 0
+                  </p>
+                  <div class="match-combo-stats">
+                    <div class="combo-stat-box">
+                      <span class="stat-label">COMBO J1</span>
+                      <span id="result-p1-combo" class="combo-stat-val is-cyan">0</span>
+                    </div>
+                    <div class="combo-stat-box">
+                      <span id="result-p2-label" class="stat-label">COMBO CPU</span>
+                      <span id="result-p2-combo" class="combo-stat-val is-coral">0</span>
+                    </div>
+                  </div>
+                  <div class="match-over-actions">
+                    <button
+                      id="btn-next-stage"
+                      class="arcade-btn arcade-btn-mint"
+                      type="button"
+                      hidden
+                    >
+                      STAGE SUIVANT
+                    </button>
+                    <button
+                      id="btn-rematch"
+                      class="arcade-btn arcade-btn-primary"
+                      type="button"
+                    >
+                      REVANCHE
+                    </button>
+                    <button
+                      id="btn-result-select"
+                      class="arcade-btn arcade-btn-secondary"
+                      type="button"
+                    >
+                      SÉLECTION
+                    </button>
+                    <button
+                      id="btn-result-title"
+                      class="arcade-btn arcade-btn-secondary"
+                      type="button"
+                    >
+                      ÉCRAN TITRE
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="crt-scanlines" aria-hidden="true"></div>
+            <div class="crt-vignette" aria-hidden="true"></div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="control-deck">
+        <div class="deck-bar">
+          <div class="key-legend" aria-label="Commandes clavier">
+            <span class="legend-group">
+              <strong class="tag-p1">J1</strong>
+              <kbd>A</kbd><kbd>W</kbd><kbd>S</kbd><kbd>D</kbd>
+              <kbd>F</kbd><kbd>G</kbd><kbd>H</kbd>
+            </span>
+            <span class="legend-divider" aria-hidden="true">·</span>
+            <span class="legend-group">
+              <strong class="tag-p2">J2</strong>
+              <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
+              <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>
+            </span>
+          </div>
+          <div class="deck-actions" role="group" aria-label="Actions borne">
+            <button
+              id="btn-pause"
+              class="util-btn"
+              type="button"
+              aria-pressed="false"
+              disabled
+            >
+              PAUSE
+            </button>
+            <button
+              id="btn-mute"
+              class="util-btn"
+              type="button"
+              aria-pressed="false"
+            >
+              SON ON
+            </button>
+          </div>
+        </div>
+
+        <div class="touch-controls" role="group" aria-label="Commandes tactiles">
+          <div class="touch-dpad">
+            <button
+              id="touch-up"
+              class="touch-btn touch-dir touch-up"
+              type="button"
+              aria-label="Sauter"
+            >
+              &#9650;
+            </button>
+            <button
+              id="touch-left"
+              class="touch-btn touch-dir touch-left"
+              type="button"
+              aria-label="Gauche"
+            >
+              &#9664;
+            </button>
+            <button
+              id="touch-down"
+              class="touch-btn touch-dir touch-down"
+              type="button"
+              aria-label="Accroupir"
+            >
+              &#9660;
+            </button>
+            <button
+              id="touch-right"
+              class="touch-btn touch-dir touch-right"
+              type="button"
+              aria-label="Droite"
+            >
+              &#9654;
+            </button>
+          </div>
+
+          <div class="touch-actions">
+            <button
+              id="touch-punch"
+              class="touch-btn touch-act touch-punch"
+              type="button"
+              aria-label="Poing"
+            >
+              P
+            </button>
+            <button
+              id="touch-kick"
+              class="touch-btn touch-act touch-kick"
+              type="button"
+              aria-label="Pied"
+            >
+              K
+            </button>
+            <button
+              id="touch-special"
+              class="touch-btn touch-act touch-special"
+              type="button"
+              aria-label="Coup spécial"
+            >
+              SP
+            </button>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <script type="module">
+      import { StreetFuryGame } from './src/game.js';
+      import { FightAudio } from './src/audio.js';
+      import { STATES, MODES, DIFFICULTIES, FIGHTERS } from './src/constants.js';
+      import { drawPortrait } from './src/fighters.js';
+      import {
+        getStats,
+        recordMatchResult,
+        getMutedPref,
+        setMutedPref,
+      } from './src/storage.js';
+
+      const canvas = document.getElementById('game-canvas');
+      const cabinet = document.getElementById('cabinet');
+
+      const battleHud = document.getElementById('battle-hud');
+      const battleBanner = document.getElementById('battle-banner');
+      const battleBannerText = document.getElementById('battle-banner-text');
+
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlaySelect = document.getElementById('overlay-select');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayMatchOver = document.getElementById('overlay-match-over');
+
+      const hudP1Portrait = document.getElementById('hud-p1-portrait');
+      const hudP2Portrait = document.getElementById('hud-p2-portrait');
+      const hudP1Name = document.getElementById('hud-p1-name');
+      const hudP2Name = document.getElementById('hud-p2-name');
+      const hudP1Hp = document.getElementById('hud-p1-hp');
+      const hudP1Ghost = document.getElementById('hud-p1-ghost');
+      const hudP2Hp = document.getElementById('hud-p2-hp');
+      const hudP2Ghost = document.getElementById('hud-p2-ghost');
+      const hudP1Wins = document.getElementById('hud-p1-wins');
+      const hudP2Wins = document.getElementById('hud-p2-wins');
+      const hudP1Meter = document.getElementById('hud-p1-meter');
+      const hudP2Meter = document.getElementById('hud-p2-meter');
+      const hudP1Ready = document.getElementById('hud-p1-ready');
+      const hudP2Ready = document.getElementById('hud-p2-ready');
+      const hudP1Combo = document.getElementById('hud-p1-combo');
+      const hudP2Combo = document.getElementById('hud-p2-combo');
+      const hudTimer = document.getElementById('hud-timer');
+      const hudRoundLabel = document.getElementById('hud-round-label');
+      const hudStageName = document.getElementById('hud-stage-name');
+
+      const statWins = document.getElementById('stat-wins');
+      const statCombo = document.getElementById('stat-combo');
+      const statClears = document.getElementById('stat-clears');
+
+      const modeCpuBtn = document.getElementById('mode-cpu');
+      const modeVersusBtn = document.getElementById('mode-versus');
+      const difficultyGroup = document.getElementById('difficulty-group');
+      const diffEasyBtn = document.getElementById('diff-easy');
+      const diffNormalBtn = document.getElementById('diff-normal');
+      const diffHardBtn = document.getElementById('diff-hard');
+      const slotPicker = document.getElementById('slot-picker');
+      const slotP1Btn = document.getElementById('slot-p1');
+      const slotP2Btn = document.getElementById('slot-p2');
+      const fighterGrid = document.getElementById('fighter-grid');
+      const summaryP1 = document.getElementById('summary-p1');
+      const summaryP2 = document.getElementById('summary-p2');
+
+      const btnPlay = document.getElementById('btn-play');
+      const btnSelectBack = document.getElementById('btn-select-back');
+      const btnFight = document.getElementById('btn-fight');
+      const btnResume = document.getElementById('btn-resume');
+      const btnPauseSelect = document.getElementById('btn-pause-select');
+      const btnPauseTitle = document.getElementById('btn-pause-title');
+      const btnNextStage = document.getElementById('btn-next-stage');
+      const btnRematch = document.getElementById('btn-rematch');
+      const btnResultSelect = document.getElementById('btn-result-select');
+      const btnResultTitle = document.getElementById('btn-result-title');
+      const btnPause = document.getElementById('btn-pause');
+      const btnMute = document.getElementById('btn-mute');
+
+      const winnerPortrait = document.getElementById('winner-portrait');
+      const winnerPortraitWrap = document.getElementById('winner-portrait-wrap');
+      const winnerName = document.getElementById('winner-name');
+      const matchOverHeading = document.getElementById('match-over-heading');
+      const matchOverSub = document.getElementById('match-over-sub');
+      const resultP1Combo = document.getElementById('result-p1-combo');
+      const resultP2Label = document.getElementById('result-p2-label');
+      const resultP2Combo = document.getElementById('result-p2-combo');
+
+      const touchButtons = {
+        left: document.getElementById('touch-left'),
+        right: document.getElementById('touch-right'),
+        up: document.getElementById('touch-up'),
+        down: document.getElementById('touch-down'),
+        punch: document.getElementById('touch-punch'),
+        kick: document.getElementById('touch-kick'),
+        special: document.getElementById('touch-special'),
+      };
+
+      const audio = new FightAudio();
+      let currentState = STATES.TITLE;
+      let mode = MODES.CPU;
+      let difficulty = DIFFICULTIES.NORMAL;
+      let p1Id = FIGHTERS[0]?.id ?? 'ryuji';
+      let p2Id = FIGHTERS[1]?.id ?? 'volt';
+      let activeSlot = 'p1';
+      let lastHudP1Id = '';
+      let lastHudP2Id = '';
+      let recordedMatchKey = '';
+      let matchSerial = 0;
+
+      const fighterById = new Map(FIGHTERS.map((f) => [f.id, f]));
+      const cardEls = new Map();
+
+      function renderPortraitInto(canvasEl, fighterId) {
+        const ctx = canvasEl.getContext('2d');
+        if (!ctx) return;
+        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        ctx.imageSmoothingEnabled = false;
+        drawPortrait(ctx, fighterId, 0, 0, canvasEl.width);
+      }
+
+      function renderStats() {
+        const s = getStats();
+        statWins.textContent = String(s.wins);
+        statCombo.textContent = String(s.bestCombo);
+        statClears.textContent = String(s.arcadeClears);
+      }
+
+      function updateMuteUi(muted) {
+        btnMute.textContent = muted ? 'SON OFF' : 'SON ON';
+        btnMute.setAttribute('aria-pressed', String(muted));
+        btnMute.classList.toggle('is-muted', muted);
+      }
+
+      function updateWinPips(container, wins) {
+        const pips = container.querySelectorAll('.win-pip');
+        pips.forEach((pip, idx) => {
+          pip.classList.toggle('is-lit', idx < wins);
+        });
+      }
+
+      function updateComboEl(el, combo) {
+        const count = Math.floor(Number(combo) || 0);
+        if (count >= 2) {
+          el.hidden = false;
+          el.textContent = `${count} HITS!`;
+          el.classList.toggle('is-big', count >= 4);
+        } else {
+          el.hidden = true;
+        }
+      }
+
+      function createStatRow(label, value, colorClass) {
+        const row = document.createElement('div');
+        row.className = 'fcard-stat';
+        const lbl = document.createElement('span');
+        lbl.className = 'fcard-stat-label';
+        lbl.textContent = label;
+        const bar = document.createElement('div');
+        bar.className = 'fcard-stat-bar';
+        for (let i = 1; i <= 5; i++) {
+          const seg = document.createElement('span');
+          seg.className = `fcard-seg ${i <= value ? colorClass : ''}`;
+          bar.appendChild(seg);
+        }
+        row.append(lbl, bar);
+        return row;
+      }
+
+      function buildFighterGrid() {
+        fighterGrid.textContent = '';
+        cardEls.clear();
+
+        for (const f of FIGHTERS) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fighter-card';
+          btn.dataset.fighterId = f.id;
+          btn.setAttribute('aria-label', `${f.name}, ${f.style}, spécial ${f.specialName}`);
+
+          const tags = document.createElement('div');
+          tags.className = 'fcard-tags';
+          const tagP1 = document.createElement('span');
+          tagP1.className = 'fcard-tag tag-bg-p1';
+          tagP1.textContent = 'J1';
+          tagP1.hidden = true;
+          const tagP2 = document.createElement('span');
+          tagP2.className = 'fcard-tag tag-bg-p2';
+          tagP2.textContent = 'J2';
+          tagP2.hidden = true;
+          tags.append(tagP1, tagP2);
+
+          const pWrap = document.createElement('div');
+          pWrap.className = 'fcard-portrait-wrap';
+          const pCanvas = document.createElement('canvas');
+          pCanvas.className = 'portrait-canvas';
+          pCanvas.width = 64;
+          pCanvas.height = 64;
+          pCanvas.setAttribute('aria-hidden', 'true');
+          pWrap.appendChild(pCanvas);
+
+          const info = document.createElement('div');
+          info.className = 'fcard-info';
+          const name = document.createElement('span');
+          name.className = 'fcard-name';
+          name.textContent = f.name;
+          const style = document.createElement('span');
+          style.className = 'fcard-style';
+          style.textContent = `${f.style} · ${f.specialName}`;
+          info.append(name, style);
+
+          const stats = document.createElement('div');
+          stats.className = 'fcard-stats';
+          stats.append(
+            createStatRow('FOR', f.stats?.power ?? 3, 'is-coral'),
+            createStatRow('VIT', f.stats?.speed ?? 3, 'is-cyan'),
+            createStatRow('PV', f.stats?.health ?? 3, 'is-mint')
+          );
+
+          btn.append(tags, pWrap, info, stats);
+          btn.addEventListener('click', () => handleFighterPick(f.id));
+          fighterGrid.appendChild(btn);
+          renderPortraitInto(pCanvas, f.id);
+          cardEls.set(f.id, { btn, tagP1, tagP2 });
+        }
+      }
+
+      function syncSelectionUi() {
+        const isCpu = mode === MODES.CPU;
+        modeCpuBtn.classList.toggle('is-active', isCpu);
+        modeCpuBtn.setAttribute('aria-pressed', String(isCpu));
+        modeVersusBtn.classList.toggle('is-active', !isCpu);
+        modeVersusBtn.setAttribute('aria-pressed', String(!isCpu));
+
+        difficultyGroup.hidden = !isCpu;
+        slotPicker.hidden = isCpu;
+
+        const diffMap = [
+          [diffEasyBtn, DIFFICULTIES.EASY],
+          [diffNormalBtn, DIFFICULTIES.NORMAL],
+          [diffHardBtn, DIFFICULTIES.HARD],
+        ];
+        for (const [el, val] of diffMap) {
+          const active = difficulty === val;
+          el.classList.toggle('is-active', active);
+          el.setAttribute('aria-pressed', String(active));
+        }
+
+        slotP1Btn.classList.toggle('is-active', activeSlot === 'p1');
+        slotP1Btn.setAttribute('aria-pressed', String(activeSlot === 'p1'));
+        slotP2Btn.classList.toggle('is-active', activeSlot === 'p2');
+        slotP2Btn.setAttribute('aria-pressed', String(activeSlot === 'p2'));
+
+        for (const [id, refs] of cardEls.entries()) {
+          const isP1 = id === p1Id;
+          const isP2 = id === p2Id;
+          refs.btn.classList.toggle('is-p1', isP1);
+          refs.btn.classList.toggle('is-p2', isP2);
+          refs.btn.classList.toggle('is-both', isP1 && isP2);
+          refs.tagP1.hidden = !isP1;
+          refs.tagP2.hidden = !isP2;
+          refs.tagP2.textContent = isCpu ? 'CPU' : 'J2';
+        }
+
+        const f1 = fighterById.get(p1Id);
+        const f2 = fighterById.get(p2Id);
+        summaryP1.textContent = f1 ? f1.name : p1Id.toUpperCase();
+        summaryP2.textContent = f2
+          ? `${isCpu ? 'CPU ' : ''}${f2.name}`
+          : p2Id.toUpperCase();
+      }
+
+      function handleFighterPick(id) {
+        audio.unlock();
+        audio.playMenuTick();
+
+        if (mode === MODES.CPU) {
+          p1Id = id;
+          if (p2Id === p1Id) {
+            const alt = FIGHTERS.find((f) => f.id !== p1Id);
+            if (alt) p2Id = alt.id;
+          }
+        } else {
+          if (activeSlot === 'p1') {
+            p1Id = id;
+            activeSlot = 'p2';
+          } else {
+            p2Id = id;
+            activeSlot = 'p1';
+          }
+        }
+
+        game.setSelection({ mode, difficulty, p1Id, p2Id });
+        syncSelectionUi();
+      }
+
+      const initialMuted = getMutedPref();
+      audio.setMuted(initialMuted);
+      updateMuteUi(initialMuted);
+      renderStats();
+      buildFighterGrid();
+      syncSelectionUi();
+
+      const game = new StreetFuryGame(canvas, {
+        audio,
+        onStateChange: (state, info = {}) => {
+          currentState = state;
+          document.body.dataset.state = state;
+          cabinet.dataset.state = state;
+
+          const showBattleHud =
+            state === STATES.ROUND_INTRO ||
+            state === STATES.FIGHTING ||
+            state === STATES.ROUND_OVER ||
+            state === STATES.PAUSED;
+
+          battleHud.hidden = !showBattleHud;
+          overlayTitle.hidden = state !== STATES.TITLE;
+          overlaySelect.hidden = state !== STATES.SELECT;
+          overlayPause.hidden = state !== STATES.PAUSED;
+          overlayMatchOver.hidden = state !== STATES.MATCH_OVER;
+
+          const canPause =
+            state === STATES.ROUND_INTRO ||
+            state === STATES.FIGHTING ||
+            state === STATES.ROUND_OVER ||
+            state === STATES.PAUSED;
+          btnPause.disabled = !canPause;
+          btnPause.textContent = state === STATES.PAUSED ? 'REPRENDRE' : 'PAUSE';
+          btnPause.setAttribute('aria-pressed', String(state === STATES.PAUSED));
+
+          if (info.bannerText && (state === STATES.ROUND_INTRO || state === STATES.FIGHTING || state === STATES.ROUND_OVER)) {
+            battleBanner.hidden = false;
+            battleBannerText.textContent = info.bannerText;
+            const upper = String(info.bannerText).toUpperCase();
+            battleBannerText.classList.toggle('is-ko', upper.includes('K.O'));
+            battleBannerText.classList.toggle('is-fight', upper.includes('FIGHT'));
+          } else {
+            battleBanner.hidden = true;
+          }
+
+          if (state === STATES.TITLE) {
+            clearAllTouchInputs();
+            renderStats();
+          } else if (state === STATES.SELECT) {
+            clearAllTouchInputs();
+            if (info.mode) mode = info.mode;
+            if (info.difficulty) difficulty = info.difficulty;
+            if (info.p1Id) p1Id = info.p1Id;
+            if (info.p2Id) p2Id = info.p2Id;
+            activeSlot = 'p1';
+            syncSelectionUi();
+          } else if (state === STATES.ROUND_INTRO) {
+            if (info.round === 1) {
+              matchSerial += 1;
+              recordedMatchKey = '';
+            }
+            if (document.activeElement instanceof HTMLElement) {
+              document.activeElement.blur();
+            }
+          } else if (state === STATES.PAUSED) {
+            clearAllTouchInputs();
+          } else if (state === STATES.MATCH_OVER) {
+            clearAllTouchInputs();
+            const isCpu = (info.mode ?? mode) === MODES.CPU;
+            const winner = info.winner ?? 'p1';
+            const winnerFighterId =
+              winner === 'p2' ? (info.p2Id ?? p2Id) : (info.p1Id ?? p1Id);
+            const wf = fighterById.get(winnerFighterId);
+
+            renderPortraitInto(winnerPortrait, winnerFighterId);
+            winnerPortraitWrap.classList.toggle('is-p2', winner === 'p2');
+            winnerName.textContent = wf ? wf.name : winnerFighterId.toUpperCase();
+
+            matchOverHeading.classList.remove('is-coral', 'is-mint', 'is-amber');
+            if (info.isArcadeClear) {
+              matchOverHeading.textContent = 'CHAMPION !';
+              matchOverHeading.classList.add('is-mint');
+            } else if (winner === 'draw') {
+              matchOverHeading.textContent = 'ÉGALITÉ';
+              matchOverHeading.classList.add('is-amber');
+            } else if (isCpu) {
+              if (winner === 'p1') {
+                matchOverHeading.textContent = 'VICTOIRE';
+                matchOverHeading.classList.add('is-mint');
+              } else {
+                matchOverHeading.textContent = 'DÉFAITE';
+                matchOverHeading.classList.add('is-coral');
+              }
+            } else {
+              matchOverHeading.textContent =
+                winner === 'p1' ? 'VICTOIRE J1' : 'VICTOIRE J2';
+              matchOverHeading.classList.add(winner === 'p1' ? 'is-amber' : 'is-coral');
+            }
+
+            const w1 = info.p1Wins ?? 0;
+            const w2 = info.p2Wins ?? 0;
+            matchOverSub.textContent = `MANCHES ${w1} - ${w2}`;
+            resultP1Combo.textContent = String(info.p1BestCombo ?? 0);
+            resultP2Label.textContent = isCpu ? 'COMBO CPU' : 'COMBO J2';
+            resultP2Combo.textContent = String(info.p2BestCombo ?? 0);
+
+            const canAdvance =
+              isCpu && winner === 'p1' && !info.isLastArcadeStage && !info.isArcadeClear;
+            btnNextStage.hidden = !canAdvance;
+
+            const key = `${matchSerial}:${info.stageIndex ?? 0}:${w1}:${w2}`;
+            if (isCpu && recordedMatchKey !== key) {
+              recordedMatchKey = key;
+              recordMatchResult({
+                won: winner === 'p1',
+                bestCombo: info.p1BestCombo ?? 0,
+                arcadeClear: Boolean(info.isArcadeClear),
+              });
+              renderStats();
+            }
+          }
+        },
+        onHudUpdate: (hud) => {
+          hudTimer.textContent = String(Math.max(0, Math.floor(hud.timer ?? 0))).padStart(2, '0');
+          hudTimer.classList.toggle('is-urgent', (hud.timer ?? 99) <= 15);
+          hudRoundLabel.textContent = `ROUND ${hud.round ?? 1}`;
+          hudStageName.textContent = hud.stageName ?? '';
+
+          if (hud.p1) {
+            if (hud.p1.id !== lastHudP1Id) {
+              lastHudP1Id = hud.p1.id;
+              renderPortraitInto(hudP1Portrait, hud.p1.id);
+            }
+            hudP1Name.textContent = hud.p1.name;
+            const p1Max = Math.max(1, hud.p1.maxHp || 100);
+            const p1Pct = Math.max(0, Math.min(100, (hud.p1.hp / p1Max) * 100));
+            const p1Ghost = Math.max(p1Pct, Math.min(100, (hud.p1.ghostHp / p1Max) * 100));
+            hudP1Hp.style.width = `${p1Pct}%`;
+            hudP1Hp.classList.toggle('is-low', p1Pct <= 25);
+            hudP1Ghost.style.width = `${p1Ghost}%`;
+            updateWinPips(hudP1Wins, hud.p1.wins ?? 0);
+
+            const m1 = Math.max(0, Math.min(100, hud.p1.meter ?? 0));
+            hudP1Meter.style.width = `${m1}%`;
+            hudP1Meter.classList.toggle('is-ready', m1 >= 100);
+            hudP1Ready.textContent = m1 >= 100 ? 'PRÊT' : 'SP';
+            hudP1Ready.classList.toggle('is-ready', m1 >= 100);
+            updateComboEl(hudP1Combo, hud.p1.combo);
+          }
+
+          if (hud.p2) {
+            if (hud.p2.id !== lastHudP2Id) {
+              lastHudP2Id = hud.p2.id;
+              renderPortraitInto(hudP2Portrait, hud.p2.id);
+            }
+            hudP2Name.textContent = hud.p2.name;
+            const p2Max = Math.max(1, hud.p2.maxHp || 100);
+            const p2Pct = Math.max(0, Math.min(100, (hud.p2.hp / p2Max) * 100));
+            const p2Ghost = Math.max(p2Pct, Math.min(100, (hud.p2.ghostHp / p2Max) * 100));
+            hudP2Hp.style.width = `${p2Pct}%`;
+            hudP2Hp.classList.toggle('is-low', p2Pct <= 25);
+            hudP2Ghost.style.width = `${p2Ghost}%`;
+            updateWinPips(hudP2Wins, hud.p2.wins ?? 0);
+
+            const m2 = Math.max(0, Math.min(100, hud.p2.meter ?? 0));
+            hudP2Meter.style.width = `${m2}%`;
+            hudP2Meter.classList.toggle('is-ready', m2 >= 100);
+            hudP2Ready.textContent = m2 >= 100 ? 'PRÊT' : 'SP';
+            hudP2Ready.classList.toggle('is-ready', m2 >= 100);
+            updateComboEl(hudP2Combo, hud.p2.combo);
+          }
+        },
+      });
+
+      function openSelect() {
+        audio.unlock();
+        game.goToSelect();
+      }
+
+      function launchMatch() {
+        audio.unlock();
+        game.startMatch({ mode, difficulty, p1Id, p2Id });
+      }
+
+      function returnTitle() {
+        audio.unlock();
+        game.returnToTitle();
+      }
+
+      function togglePauseAction() {
+        audio.unlock();
+        game.togglePause();
+      }
+
+      btnPlay.addEventListener('click', openSelect);
+      btnSelectBack.addEventListener('click', returnTitle);
+      btnFight.addEventListener('click', launchMatch);
+      btnResume.addEventListener('click', togglePauseAction);
+      btnPause.addEventListener('click', togglePauseAction);
+      btnPauseSelect.addEventListener('click', openSelect);
+      btnPauseTitle.addEventListener('click', returnTitle);
+      btnRematch.addEventListener('click', launchMatch);
+      btnResultSelect.addEventListener('click', openSelect);
+      btnResultTitle.addEventListener('click', returnTitle);
+      btnNextStage.addEventListener('click', () => {
+        audio.unlock();
+        game.nextArcadeStage();
+      });
+
+      modeCpuBtn.addEventListener('click', () => {
+        audio.unlock();
+        audio.playMenuTick();
+        mode = MODES.CPU;
+        activeSlot = 'p1';
+        if (p1Id === p2Id) {
+          const alt = FIGHTERS.find((f) => f.id !== p1Id);
+          if (alt) p2Id = alt.id;
+        }
+        game.setSelection({ mode, difficulty, p1Id, p2Id });
+        syncSelectionUi();
+      });
+
+      modeVersusBtn.addEventListener('click', () => {
+        audio.unlock();
+        audio.playMenuTick();
+        mode = MODES.VERSUS;
+        activeSlot = 'p1';
+        game.setSelection({ mode, difficulty, p1Id, p2Id });
+        syncSelectionUi();
+      });
+
+      for (const [btn, diff] of [
+        [diffEasyBtn, DIFFICULTIES.EASY],
+        [diffNormalBtn, DIFFICULTIES.NORMAL],
+        [diffHardBtn, DIFFICULTIES.HARD],
+      ]) {
+        btn.addEventListener('click', () => {
+          audio.unlock();
+          audio.playMenuTick();
+          difficulty = diff;
+          game.setSelection({ mode, difficulty, p1Id, p2Id });
+          syncSelectionUi();
+        });
+      }
+
+      slotP1Btn.addEventListener('click', () => {
+        audio.unlock();
+        audio.playMenuTick();
+        activeSlot = 'p1';
+        syncSelectionUi();
+      });
+
+      slotP2Btn.addEventListener('click', () => {
+        audio.unlock();
+        audio.playMenuTick();
+        activeSlot = 'p2';
+        syncSelectionUi();
+      });
+
+      btnMute.addEventListener('click', () => {
+        audio.unlock();
+        const muted = audio.toggleMute();
+        setMutedPref(muted);
+        updateMuteUi(muted);
+        if (!muted) {
+          audio.playMenuTick();
+        }
+        if (currentState === STATES.FIGHTING) {
+          btnMute.blur();
+        }
+      });
+
+      window.addEventListener('keydown', (event) => {
+        if (event.code !== 'Enter' && event.code !== 'Space') {
+          return;
+        }
+        const active = document.activeElement;
+        if (active && (active.tagName === 'BUTTON' || active.tagName === 'INPUT')) {
+          return;
+        }
+        if (currentState === STATES.TITLE) {
+          event.preventDefault();
+          openSelect();
+        } else if (currentState === STATES.SELECT && event.code === 'Enter') {
+          event.preventDefault();
+          launchMatch();
+        }
+      });
+
+      // Multi-touch safe pointer controls
+      const touchState = {
+        left: new Set(),
+        right: new Set(),
+        up: new Set(),
+        down: new Set(),
+        punch: new Set(),
+        kick: new Set(),
+        special: new Set(),
+      };
+
+      function pushTouchState() {
+        const snapshot = {};
+        for (const key of Object.keys(touchState)) {
+          const pressed = touchState[key].size > 0;
+          snapshot[key] = pressed;
+          touchButtons[key].classList.toggle('is-pressed', pressed);
+        }
+        game.setTouchInput(snapshot);
+      }
+
+      function clearAllTouchInputs() {
+        let changed = false;
+        for (const key of Object.keys(touchState)) {
+          if (touchState[key].size > 0) {
+            touchState[key].clear();
+            changed = true;
+          }
+        }
+        if (changed) {
+          pushTouchState();
+        }
+      }
+
+      for (const [key, button] of Object.entries(touchButtons)) {
+        const press = (event) => {
+          event.preventDefault();
+          audio.unlock();
+          touchState[key].add(event.pointerId);
+          pushTouchState();
+        };
+        const release = (event) => {
+          if (touchState[key].delete(event.pointerId)) {
+            pushTouchState();
+          }
+        };
+        button.addEventListener('pointerdown', press);
+        button.addEventListener('pointerup', release);
+        button.addEventListener('pointercancel', release);
+        button.addEventListener('pointerleave', release);
+        button.addEventListener('contextmenu', (event) => event.preventDefault());
+      }
+
+      window.addEventListener('blur', clearAllTouchInputs);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          clearAllTouchInputs();
+        }
+      });
+
+      game.start();
+    </script>
+  </body>
+</html>
