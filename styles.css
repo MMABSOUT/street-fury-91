@@ -692,6 +692,7 @@ body {
 
 .fighter-card {
   position: relative;
+  isolation: isolate;
   appearance: none;
   display: flex;
   flex-direction: column;
@@ -705,11 +706,30 @@ body {
   cursor: pointer;
   color: var(--cream);
   text-align: center;
-  transition: border-color 110ms ease, transform 90ms ease;
+  transition: border-color 110ms ease, box-shadow 110ms ease, transform 90ms ease;
+}
+
+.fighter-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: radial-gradient(ellipse at 50% 20%, var(--fighter-glow), transparent 76%);
+  opacity: 0.2;
+  pointer-events: none;
+  transition: opacity 110ms ease;
 }
 
 .fighter-card:hover {
   border-color: var(--border-soft);
+  transform: translateY(-2px);
+}
+
+.fighter-card:hover::before,
+.fighter-card.is-p1::before,
+.fighter-card.is-p2::before,
+.fighter-card.is-both::before {
+  opacity: 0.42;
 }
 
 .fighter-card:focus-visible {
@@ -730,6 +750,26 @@ body {
 .fighter-card.is-both {
   border-color: var(--amber);
   box-shadow: inset 0 0 18px rgba(255, 184, 51, 0.16);
+}
+
+.fighter-card[data-fighter-id="ryuji"] {
+  --fighter-accent: var(--coral);
+  --fighter-glow: rgba(255, 78, 66, 0.7);
+}
+
+.fighter-card[data-fighter-id="volt"] {
+  --fighter-accent: var(--amber);
+  --fighter-glow: rgba(255, 184, 51, 0.7);
+}
+
+.fighter-card[data-fighter-id="kira"] {
+  --fighter-accent: var(--mint);
+  --fighter-glow: rgba(60, 232, 164, 0.7);
+}
+
+.fighter-card[data-fighter-id="iron"] {
+  --fighter-accent: #aab2bc;
+  --fighter-glow: rgba(170, 178, 188, 0.65);
 }
 
 .fcard-tags {
@@ -760,13 +800,14 @@ body {
 }
 
 .fcard-portrait-wrap {
-  width: min(72%, 72px);
+  width: min(84%, 94px);
   aspect-ratio: 1 / 1;
   background-color: var(--bg-cabinet);
-  border: 1px solid rgba(242, 240, 228, 0.14);
+  border: 2px solid var(--fighter-accent);
   border-radius: 4px;
   overflow: hidden;
   margin-top: 6px;
+  box-shadow: 0 0 16px var(--fighter-glow);
 }
 
 .fcard-info {
@@ -785,7 +826,7 @@ body {
 .fcard-style {
   font-family: var(--font-mono);
   font-size: clamp(0.42rem, 0.8vw, 0.56rem);
-  color: var(--amber);
+  color: var(--fighter-accent);
   letter-spacing: 0.05em;
   white-space: nowrap;
 }
@@ -1285,7 +1326,12 @@ kbd {
   .meter-fill,
   .arcade-btn,
   .fighter-card,
+  .fighter-card::before,
   .util-btn {
     transition: none;
+  }
+
+  .fighter-card:hover {
+    transform: none;
   }
 }

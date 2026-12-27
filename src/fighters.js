@@ -13,18 +13,21 @@ function drawLimb(ctx, x0, y0, x1, y1, thickness, color, shadeColor = null) {
   const dy = y1 - y0;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2));
   const half = thickness / 2;
+  const width = Math.round(thickness);
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const cx = Math.round(x0 + dx * t - half);
     const cy = Math.round(y0 + dy * t - half);
+    ctx.fillStyle = PALETTE.bgDeep;
+    ctx.fillRect(cx - 1, cy - 1, width + 2, width + 2);
     if (shadeColor) {
       ctx.fillStyle = shadeColor;
-      ctx.fillRect(cx, cy, Math.round(thickness), Math.round(thickness));
+      ctx.fillRect(cx, cy, width, width);
       ctx.fillStyle = color;
-      ctx.fillRect(cx, cy, Math.max(1, Math.round(thickness - 1)), Math.max(1, Math.round(thickness - 2)));
+      ctx.fillRect(cx + 1, cy + 1, Math.max(1, width - 2), Math.max(1, width - 2));
     } else {
       ctx.fillStyle = color;
-      ctx.fillRect(cx, cy, Math.round(thickness), Math.round(thickness));
+      ctx.fillRect(cx + 1, cy + 1, Math.max(1, width - 2), Math.max(1, width - 2));
     }
   }
 }
@@ -46,6 +49,7 @@ function drawHead(ctx, def, cx, cy, flash, elapsed = 0, facing = 1, expression =
   const top = Math.round(cy - h / 2);
 
   // Face base + slight jaw shadow
+  px(ctx, left - 2, top - 2, w + 4, h + 4, PALETTE.bgDeep);
   px(ctx, left, top, w, h, skin);
   px(ctx, left, top + h - 4, w, 4, skinShade);
   px(ctx, left, top, 3, h - 2, skinShade);
@@ -125,7 +129,7 @@ export function drawFighter(ctx, f, defOverride = null) {
   const c = def.colors;
   const flash = Boolean(f.hitFlash > 0);
   const elapsed = f.animTime || 0;
-  const scale = def.id === 'iron' ? 1.12 : def.id === 'kira' ? 0.96 : 1.0;
+  const scale = def.id === 'iron' ? 1.16 : def.id === 'kira' ? 1.04 : 1.08;
 
   // Soft ground shadow (always anchored at GROUND_Y beneath fighter)
   const heightAboveGround = Math.max(0, GROUND_Y - f.y);
@@ -138,6 +142,9 @@ export function drawFighter(ctx, f, defOverride = null) {
   ctx.fillRect(Math.round(f.x - shadowW / 2), Math.round(GROUND_Y - shadowH / 2), shadowW, shadowH);
   ctx.globalAlpha = 0.18 * shadowScale;
   ctx.fillRect(Math.round(f.x - (shadowW + 10) / 2), Math.round(GROUND_Y - 2), shadowW + 10, 4);
+  ctx.globalAlpha = 0.24 * shadowScale;
+  ctx.fillStyle = c.accent;
+  ctx.fillRect(Math.round(f.x - shadowW / 2), Math.round(GROUND_Y - shadowH / 2 - 1), shadowW, 3);
   ctx.restore();
 
   const outfit = flash ? PALETTE.white : c.outfit;
@@ -384,6 +391,7 @@ export function drawFighter(ctx, f, defOverride = null) {
   const torsoLeft = Math.round((hipX + shoulderX) / 2 - torsoW / 2);
   const torsoTop = Math.round(shoulderY - 2);
 
+  px(ctx, torsoLeft - 2, torsoTop - 2, torsoW + 4, torsoH + 4, PALETTE.bgDeep);
   px(ctx, torsoLeft, torsoTop, torsoW, torsoH, outfit);
   px(ctx, torsoLeft, torsoTop, 5, torsoH, outfitShade);
 
